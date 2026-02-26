@@ -7,7 +7,24 @@ const app = express();
 const PORT = process.env.PORT || 3000;
 
 // Middleware
-app.use(cors());
+// Configurar CORS explicitamente para permitir chamadas do frontend (ex: Netlify)
+const corsOptions = {
+  origin: (origin, callback) => {
+    // permitir requests sem origin (ex: ferramentas de teste, same-origin)
+    if (!origin) return callback(null, true);
+    const allowed = process.env.ALLOWED_ORIGINS || '*';
+    if (allowed === '*') return callback(null, true);
+    const list = allowed.split(',').map(s => s.trim());
+    if (list.indexOf(origin) !== -1) return callback(null, true);
+    return callback(new Error('Not allowed by CORS'));
+  },
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+  credentials: true
+};
+
+app.use(cors(corsOptions));
+app.options('*', cors(corsOptions));
 app.use(express.json());
 
 // 🔍 Log de DEBUG GLOBAL para TODAS as requisições PATCH
